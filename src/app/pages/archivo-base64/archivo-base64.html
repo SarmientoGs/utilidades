@@ -1,0 +1,261 @@
+<div class="page">
+  <!-- Encabezado + dirección -->
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-7_md-12 head">
+      <span class="eyebrow">Herramientas Base64</span>
+      <h1>Archivo ↔ Base64</h1>
+      <p>Convierte cualquier archivo a Base64, o reconstruye y descarga un archivo desde su Base64.</p>
+    </div>
+    <div class="col-5_md-12 mode">
+      <mat-button-toggle-group
+        aria-label="Dirección de conversión"
+        [value]="mode()"
+        (change)="setMode($event.value)"
+      >
+        <mat-button-toggle value="toB64">Archivo → Base64</mat-button-toggle>
+        <mat-button-toggle value="toFile">Base64 → Archivo</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </header>
+
+  @if (isToB64()) {
+    <!-- ================= Archivo → Base64 ================= -->
+    <div class="grid">
+      <div class="col-6_md-12 stack">
+        <label
+          for="file-in"
+          class="dz"
+          [class.dz--drag]="drag()"
+          (dragenter)="onDragEnter($event)"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <input id="file-in" class="sr-only" type="file" (change)="onFileSelected($event)" />
+          <span class="dz__icon" aria-hidden="true"><mat-icon>upload</mat-icon></span>
+          <span class="dz__title">
+            {{ drag() ? 'Suelta el archivo para convertirlo' : reading() ? 'Leyendo archivo…' : 'Arrastra tu archivo aquí' }}
+          </span>
+          <span class="dz__hint">o <span class="dz__link">elige uno de tu equipo</span> · máximo 10 MB</span>
+          <span class="dz__tags">
+            @for (f of formats; track f.id) {
+              <span class="tag">{{ f.tag }}</span>
+            }
+          </span>
+        </label>
+
+        @if (err()) {
+          <div class="alert" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>{{ err() }}
+          </div>
+        }
+
+        @if (file(); as f) {
+          <div class="file-card">
+            <span class="file-card__ext" aria-hidden="true" [style.background]="fileColor()">{{ fileTag() }}</span>
+            <div class="file-card__info">
+              <span class="file-card__name" [title]="f.name">{{ f.name }}</span>
+              <span class="file-card__meta">{{ fileSize() }} · {{ f.mime }}</span>
+            </div>
+            <span class="badge"><mat-icon>check</mat-icon>Convertido</span>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="removeFile()"
+              aria-label="Quitar archivo"
+              matTooltip="Quitar"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="col-6_md-12 flex">
+        <section class="panel panel--out">
+          <div class="panel__head panel__head--wrap">
+            <label for="b64-out" class="panel__label">Resultado Base64</label>
+            <mat-slide-toggle labelPosition="before" [checked]="prefix()" (change)="prefix.set($event.checked)">
+              <span class="small">Incluir prefijo Data URI</span>
+            </mat-slide-toggle>
+          </div>
+
+          @if (file()) {
+            <textarea
+              id="b64-out"
+              class="ta ta--out mono"
+              readonly
+              spellcheck="false"
+              [value]="outShown()"
+            ></textarea>
+            @if (truncated()) {
+              <span class="small muted">
+                Mostrando los primeros 20 000 caracteres. Copiar y descargar incluyen el contenido completo.
+              </span>
+            }
+          } @else {
+            <div class="empty">
+              <mat-icon aria-hidden="true">code</mat-icon>
+              <span id="b64-out" class="empty__title">Aún no hay resultado</span>
+              <span class="small">Carga un archivo y verás aquí su Base64.</span>
+            </div>
+          }
+
+          <div class="panel__foot">
+            <span class="small muted">{{ outChars() }} caracteres</span>
+            <div class="actions">
+              @if (file()) {
+                <button mat-stroked-button type="button" (click)="downloadTxt()">
+                  <mat-icon>download</mat-icon>Descargar .txt
+                </button>
+              }
+              <button mat-flat-button type="button" (click)="copy()" [disabled]="!file()">
+                <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+                {{ copied() ? '¡Copiado!' : 'Copiar' }}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  } @else {
+    <!-- ================= Base64 → Archivo ================= -->
+    <div class="grid-top">
+      <div class="col-7_md-12 stack">
+        <section class="panel panel--white" [class.panel--error]="pasteInvalid()">
+          <div class="panel__head">
+            <div class="panel__title">
+              <span class="step" aria-hidden="true">1</span>
+              <label for="b64-in" class="panel__label">Pega tu Base64</label>
+            </div>
+            <div class="panel__actions">
+              @if (detected() && detected() !== 'bin') {
+                <span class="badge">Detectado: {{ detectedLabel() }}</span>
+              }
+              <button
+                mat-icon-button
+                type="button"
+                (click)="clearPaste()"
+                [disabled]="!pasted()"
+                aria-label="Limpiar Base64"
+                matTooltip="Limpiar"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="b64-in"
+            class="ta ta--in mono"
+            spellcheck="false"
+            placeholder="iVBORw0KGgo… o data:image/png;base64,…"
+            aria-describedby="b64-help"
+            [value]="pasted()"
+            (input)="onPaste($event)"
+          ></textarea>
+          <span id="b64-help" class="help" [class.help--error]="pasteInvalid()">
+            @if (pasteInvalid()) {
+              No es Base64 válido: solo se permiten A–Z, a–z, 0–9, + y / (o - y _) con relleno = al final.
+            } @else {
+              Acepta Base64 puro o un Data URI (data:…;base64,…). Los saltos de línea se ignoran.
+            }
+          </span>
+        </section>
+
+        <section class="panel panel--white">
+          <div class="panel__title">
+            <span class="step" aria-hidden="true">2</span>
+            <span id="fmt-title" class="panel__label">Formato de salida</span>
+          </div>
+          <div class="grid fmt-grid" role="radiogroup" aria-labelledby="fmt-title">
+            @for (f of formats; track f.id) {
+              <div class="col-3_lg-4_sm-6">
+                <button
+                  type="button"
+                  class="fmt"
+                  role="radio"
+                  [class.fmt--on]="f.id === fmt()"
+                  [attr.aria-checked]="f.id === fmt()"
+                  (click)="pickFormat(f.id)"
+                >
+                  <span class="fmt__tag" [style.background]="f.color">{{ f.tag }}</span>
+                  <span class="fmt__text">
+                    <span class="fmt__label">{{ f.label }}</span>
+                    <span class="fmt__desc">{{ f.desc }}</span>
+                  </span>
+                  @if (f.id === fmt()) {
+                    <span class="fmt__check" aria-hidden="true"><mat-icon>check</mat-icon></span>
+                  }
+                </button>
+              </div>
+            }
+          </div>
+          <mat-form-field appearance="outline" class="fname" subscriptSizing="dynamic">
+            <mat-label>Nombre del archivo</mat-label>
+            <input matInput id="fname" type="text" [value]="fname()" (input)="onName($event)" />
+            <span matTextSuffix>.{{ format().ext }}</span>
+          </mat-form-field>
+        </section>
+      </div>
+
+      <div class="col-5_md-12 flex">
+        <section class="panel panel--out">
+          <div class="panel__title">
+            <span class="step step--primary" aria-hidden="true">3</span>
+            <span class="panel__label">Vista previa y descarga</span>
+          </div>
+
+          <div class="preview">
+            @if (!parsed().valid) {
+              <span class="preview__msg">Pega un Base64 válido para previsualizarlo</span>
+            } @else if (isImgFmt()) {
+              <img [src]="imgSrc()" alt="Vista previa de la imagen decodificada" />
+            } @else if (isTextFmt()) {
+              <pre>{{ textPreview() }}</pre>
+            } @else {
+              <div class="preview__doc">
+                <span class="preview__icon" aria-hidden="true" [style.background]="format().color">{{ format().tag }}</span>
+                <span class="preview__msg">Sin vista previa para {{ format().label }}</span>
+              </div>
+            }
+          </div>
+
+          <dl class="meta">
+            <dt>Archivo</dt>
+            <dd [title]="dlName()">{{ dlName() }}</dd>
+            <dt>Tamaño</dt>
+            <dd>{{ outSize() }}</dd>
+            <dt>Tipo MIME</dt>
+            <dd [title]="format().mime">{{ format().mime }}</dd>
+          </dl>
+
+          @if (mismatch()) {
+            <div class="warn" role="status">
+              <mat-icon aria-hidden="true">warning_amber</mat-icon>
+              <span>
+                El contenido parece <strong>{{ detectedLabel() }}</strong>, pero elegiste
+                <strong>{{ format().label }}</strong>. El archivo podría no abrirse correctamente.
+              </span>
+            </div>
+          }
+
+          <button
+            mat-flat-button
+            type="button"
+            class="dl-btn"
+            (click)="downloadFile()"
+            [disabled]="!parsed().valid"
+          >
+            <mat-icon>download</mat-icon>
+            {{ parsed().valid ? 'Descargar ' + format().tag : 'Descargar' }}
+          </button>
+        </section>
+      </div>
+    </div>
+  }
+
+  <div class="note">
+    <mat-icon aria-hidden="true">verified_user</mat-icon>
+    <span>Los archivos se leen y convierten en tu navegador; nunca se suben a un servidor.</span>
+  </div>
+</div>

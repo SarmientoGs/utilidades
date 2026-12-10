@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Clipboard } from '@angular/cdk/clipboard';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,6 +19,7 @@ interface Result {
 @Component({
   selector: 'app-texto-base64',
   imports: [
+    RouterLink,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,

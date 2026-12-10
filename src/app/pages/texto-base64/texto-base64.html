@@ -50,11 +50,11 @@
   <!-- Paneles -->
   <div class="grid-middle panels">
     <div class="col_md-12">
-      <section class="panel panel--in">
+      <section class="panel panel--white">
         <div class="panel__head">
           <div class="panel__title">
             <span class="step" aria-hidden="true">1</span>
-            <label for="in-ta">{{ inLabel() }}</label>
+            <label for="in-ta" class="panel__label">{{ inLabel() }}</label>
           </div>
           <div class="panel__actions">
             <button
@@ -112,7 +112,7 @@
         <div class="panel__head">
           <div class="panel__title">
             <span class="step step--primary" aria-hidden="true">2</span>
-            <label for="out-ta">{{ outLabel() }}</label>
+            <label for="out-ta" class="panel__label">{{ outLabel() }}</label>
           </div>
           @if (hasOutput()) {
             <span class="badge" role="status"><mat-icon>check</mat-icon>Listo</span>
@@ -131,6 +131,7 @@
                 El Base64 es correcto, pero los bytes no forman texto UTF-8. Conviértelo como archivo
                 para descargarlo.
               </span>
+              <a routerLink="/archivo">Abrir Archivo ↔ Base64</a>
             } @else {
               <strong>Base64 no válido</strong>
               <span>
@@ -151,7 +152,7 @@
           ></textarea>
         }
 
-        <div class="panel__foot panel__foot--out">
+        <div class="panel__foot">
           <span>{{ outChars() }} caracteres · {{ ratioText() }}</span>
           <button mat-flat-button type="button" (click)="copy()" [disabled]="!hasOutput()">
             <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>

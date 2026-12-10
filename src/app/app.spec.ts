@@ -22,5 +22,8 @@ describe('App', () => {
     const link = (fixture.nativeElement as HTMLElement).querySelector('nav a.rail__item');
     expect(link?.textContent).toContain('Texto');
     expect(link?.getAttribute('href')).toBe('/texto');
+    const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a.rail__item');
+    expect(links[1]?.textContent).toContain('Archivo');
+    expect(links[1]?.getAttribute('href')).toBe('/archivo');
   });
 });

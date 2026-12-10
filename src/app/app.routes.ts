@@ -7,5 +7,10 @@ export const routes: Routes = [
     title: 'Texto ↔ Base64 · Utilidades',
     loadComponent: () => import('./pages/texto-base64/texto-base64').then((m) => m.TextoBase64),
   },
+  {
+    path: 'archivo',
+    title: 'Archivo ↔ Base64 · Utilidades',
+    loadComponent: () => import('./pages/archivo-base64/archivo-base64').then((m) => m.ArchivoBase64),
+  },
   { path: '**', redirectTo: 'texto' },
 ];

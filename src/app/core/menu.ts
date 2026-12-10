@@ -8,4 +8,7 @@ export interface MenuItem {
 }
 
 /** Elementos del menú lateral. Agrega aquí las nuevas pantallas. */
-export const MENU_ITEMS: MenuItem[] = [{ label: 'Texto', icon: 'title', path: '/texto' }];
+export const MENU_ITEMS: MenuItem[] = [
+  { label: 'Texto', icon: 'title', path: '/texto' },
+  { label: 'Archivo', icon: 'description', path: '/archivo' },
+];
