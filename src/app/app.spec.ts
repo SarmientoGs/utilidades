@@ -27,5 +27,7 @@ describe('App', () => {
     expect(links[1]?.getAttribute('href')).toBe('/archivo');
     expect(links[2]?.textContent).toContain('Sombras');
     expect(links[2]?.getAttribute('href')).toBe('/sombras');
+    expect(links[3]?.textContent).toContain('Bcrypt');
+    expect(links[3]?.getAttribute('href')).toBe('/bcrypt');
   });
 });

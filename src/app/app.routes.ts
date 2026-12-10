@@ -17,5 +17,10 @@ export const routes: Routes = [
     title: 'Generador de box-shadow · Utilidades',
     loadComponent: () => import('./pages/box-shadow/box-shadow').then((m) => m.BoxShadow),
   },
+  {
+    path: 'bcrypt',
+    title: 'Bcrypt · Utilidades',
+    loadComponent: () => import('./pages/bcrypt/bcrypt').then((m) => m.Bcrypt),
+  },
   { path: '**', redirectTo: 'texto' },
 ];

@@ -1,0 +1,278 @@
+<div class="page">
+  <!-- Encabezado + operación -->
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-7_md-12 head">
+      <span class="eyebrow">Seguridad</span>
+      <h1>Bcrypt</h1>
+      <p>Cifra contraseñas con bcrypt o comprueba si una contraseña coincide con un hash existente.</p>
+    </div>
+    <div class="col-5_md-12 mode">
+      <mat-button-toggle-group aria-label="Operación" [value]="mode()" (change)="setMode($event.value)">
+        <mat-button-toggle value="hash">Cifrar</mat-button-toggle>
+        <mat-button-toggle value="verify">Verificar (descifrar)</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </header>
+
+  <div class="info">
+    <mat-icon aria-hidden="true">info_outline</mat-icon>
+    <span>
+      <strong>bcrypt es de un solo sentido:</strong> un hash no se puede revertir al texto original. Para
+      «descifrar», usa <strong>Verificar</strong>: comprueba si una contraseña genera el mismo hash.
+    </span>
+  </div>
+
+  @if (isHash()) {
+    <!-- ================= Cifrar ================= -->
+    <div class="grid">
+      <div class="col-6_md-12 flex">
+        <section class="panel panel--white panel--roomy">
+          <div class="panel__title">
+            <span class="step" aria-hidden="true">1</span>
+            <h2 class="panel__label">Contraseña a cifrar</h2>
+          </div>
+
+          <div class="field-group">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.warn-field]="tooLong()">
+              <mat-label>Contraseña o texto</mat-label>
+              <input
+                matInput
+                id="pw"
+                class="mono"
+                [type]="showPw() ? 'text' : 'password'"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="Escribe la contraseña"
+                aria-describedby="pw-help"
+                [value]="pw()"
+                (input)="onPw($event)"
+                (keydown.enter)="generate()"
+              />
+              <button
+                mat-icon-button
+                matSuffix
+                type="button"
+                (click)="showPw.set(!showPw())"
+                [attr.aria-label]="showPw() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                [attr.aria-pressed]="showPw()"
+                [matTooltip]="showPw() ? 'Ocultar' : 'Mostrar'"
+              >
+                <mat-icon>{{ showPw() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </mat-form-field>
+
+            <div class="strength">
+              <div class="strength__bars" aria-hidden="true">
+                @for (i of bars; track i) {
+                  <span [style.background]="pw() && i <= strength() ? strengthInfo().color : null"></span>
+                }
+              </div>
+              <span class="strength__label" [style.color]="strengthInfo().color">{{ strengthInfo().label }}</span>
+            </div>
+            <span id="pw-help" class="help" [class.help--warn]="tooLong()">
+              {{ bytes() }} / 72 bytes{{ tooLong() ? ' · bcrypt ignora todo lo que pase de 72 bytes.' : '' }}
+            </span>
+          </div>
+
+          <div class="field-group">
+            <div class="cost__row">
+              <label for="cost" class="cost__label">Factor de costo (rondas)</label>
+              <span class="cost__value mono">{{ cost() }}</span>
+            </div>
+            <mat-slider [min]="minCost" [max]="maxCost" step="1" class="cost__slider">
+              <input
+                id="cost"
+                matSliderThumb
+                aria-describedby="cost-help"
+                [value]="cost()"
+                (input)="onCost($event)"
+              />
+            </mat-slider>
+            <div class="cost__scale"><span>4 · rápido</span><span>10 · recomendado</span><span>15 · muy lento</span></div>
+            <span id="cost-help" class="help">{{ costHelp() }}</span>
+          </div>
+
+          <button
+            mat-flat-button
+            type="button"
+            class="big-btn"
+            (click)="generate()"
+            [disabled]="!pw() || busy()"
+          >
+            <span class="big-btn__progress" aria-hidden="true" [style.width.%]="busy() ? progressPct() : 0"></span>
+            <mat-icon>lock</mat-icon>
+            {{ busy() ? 'Generando… ' + progressPct() + ' %' : 'Generar hash' }}
+          </button>
+        </section>
+      </div>
+
+      <div class="col-6_md-12 flex">
+        <section class="panel panel--out" aria-live="polite">
+          <div class="panel__head panel__head--compact">
+            <div class="panel__title">
+              <span class="step step--primary" aria-hidden="true">2</span>
+              <h2 class="panel__label">Hash bcrypt</h2>
+            </div>
+            @if (hash()) {
+              <span class="small muted">Generado en {{ elapsedText() }}</span>
+            }
+          </div>
+
+          @if (parts(); as p) {
+            <div class="hash mono" [attr.aria-label]="hash()">
+              <span class="seg-ver">{{ p.ver }}</span><span class="seg-cost">{{ p.cost }}</span
+              ><span class="seg-salt">{{ p.salt }}</span><span class="seg-body">{{ p.body }}</span>
+            </div>
+
+            <div class="grid legend">
+              <div class="col-3_lg-6_md-3_sm-6">
+                <div class="legend__item">
+                  <span class="legend__name"><span class="dot dot--ver"></span>Versión</span>
+                  <span class="mono">{{ hashVer() }}</span>
+                </div>
+              </div>
+              <div class="col-3_lg-6_md-3_sm-6">
+                <div class="legend__item">
+                  <span class="legend__name"><span class="dot dot--cost"></span>Costo</span>
+                  <span class="mono">{{ hashCostNum() }} (2^{{ hashCostNum() }})</span>
+                </div>
+              </div>
+              <div class="col-3_lg-6_md-3_sm-6">
+                <div class="legend__item">
+                  <span class="legend__name"><span class="dot dot--salt"></span>Sal aleatoria</span>
+                  <span class="mono">22 caracteres</span>
+                </div>
+              </div>
+              <div class="col-3_lg-6_md-3_sm-6">
+                <div class="legend__item">
+                  <span class="legend__name"><span class="dot dot--body"></span>Hash</span>
+                  <span class="mono">31 caracteres</span>
+                </div>
+              </div>
+            </div>
+
+            <span class="help">
+              Cada vez que cifras la misma contraseña obtienes un hash distinto, porque la sal cambia. Todos se
+              verifican correctamente.
+            </span>
+
+            <div class="actions actions--end">
+              <button type="button" class="tonal" (click)="useInVerify()">Probar en Verificar</button>
+              <button mat-flat-button type="button" (click)="copy()">
+                <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+                {{ copied() ? '¡Copiado!' : 'Copiar hash' }}
+              </button>
+            </div>
+          } @else {
+            <div class="empty">
+              <mat-icon aria-hidden="true">lock_outline</mat-icon>
+              <span class="empty__title">{{ busy() ? 'Generando hash…' : 'Aún no hay hash' }}</span>
+              <span class="small">Escribe una contraseña y pulsa «Generar hash».</span>
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  } @else {
+    <!-- ================= Verificar ================= -->
+    <div class="grid">
+      <div class="col-7_md-12 flex">
+        <section class="panel panel--white panel--roomy">
+          <div class="panel__title">
+            <span class="step" aria-hidden="true">1</span>
+            <h2 class="panel__label">Datos a comprobar</h2>
+          </div>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Contraseña</mat-label>
+            <input
+              matInput
+              id="vpw"
+              class="mono"
+              [type]="showVPw() ? 'text' : 'password'"
+              autocomplete="current-password"
+              spellcheck="false"
+              placeholder="La contraseña que quieres comprobar"
+              [value]="vPw()"
+              (input)="onVPw($event)"
+              (keydown.enter)="verify()"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="showVPw.set(!showVPw())"
+              [attr.aria-label]="showVPw() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showVPw()"
+              [matTooltip]="showVPw() ? 'Ocultar' : 'Mostrar'"
+            >
+              <mat-icon>{{ showVPw() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+
+          <div class="field-group">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.error-field]="vInvalid()">
+              <mat-label>Hash bcrypt</mat-label>
+              <textarea
+                matInput
+                id="vhash"
+                class="mono vhash"
+                spellcheck="false"
+                placeholder="$2a$10$…"
+                aria-describedby="vhash-help"
+                [value]="vHash()"
+                (input)="onVHash($event)"
+              ></textarea>
+            </mat-form-field>
+            <span id="vhash-help" class="help" [class.help--error]="vInvalid()" [class.help--ok]="vValid()">
+              {{ vHelp() }}
+            </span>
+          </div>
+
+          <button mat-flat-button type="button" class="big-btn" (click)="verify()" [disabled]="!canVerify()">
+            <mat-icon>verified_user</mat-icon>
+            {{ vBusy() ? 'Verificando…' : 'Verificar contraseña' }}
+          </button>
+        </section>
+      </div>
+
+      <div class="col-5_md-12 flex">
+        <section
+          class="result"
+          aria-live="polite"
+          [class.result--ok]="vResult() === 'ok'"
+          [class.result--bad]="vResult() === 'bad' || vResult() === 'error'"
+        >
+          <span class="result__icon" aria-hidden="true">
+            <mat-icon>{{ vResult() === 'ok' ? 'check' : vResult() ? 'close' : 'shield' }}</mat-icon>
+          </span>
+          @switch (vResult()) {
+            @case ('ok') {
+              <span class="result__title">Coincide</span>
+              <span class="result__text">La contraseña corresponde a este hash bcrypt.</span>
+            }
+            @case ('bad') {
+              <span class="result__title">No coincide</span>
+              <span class="result__text">
+                Esta contraseña no genera el hash indicado. Revisa mayúsculas, espacios o el hash completo.
+              </span>
+            }
+            @case ('error') {
+              <span class="result__title">No se pudo verificar</span>
+              <span class="result__text">Revisa que el hash esté completo.</span>
+            }
+            @default {
+              <span class="result__title">{{ vBusy() ? 'Verificando…' : 'Listo para verificar' }}</span>
+              <span class="result__text">Escribe la contraseña y pega el hash. El resultado aparecerá aquí.</span>
+            }
+          }
+        </section>
+      </div>
+    </div>
+  }
+
+  <div class="note">
+    <mat-icon aria-hidden="true">verified_user</mat-icon>
+    <span>El cifrado se hace en tu navegador. Las contraseñas no se guardan ni se envían.</span>
+  </div>
+</div>

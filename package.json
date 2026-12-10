@@ -19,6 +19,7 @@
     "@angular/material": "^21.2.14",
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
+    "bcryptjs": "^3.0.3",
     "dayjs": "^1.11.23",
     "gridlex": "^2.7.1",
     "rxjs": "~7.8.0",
