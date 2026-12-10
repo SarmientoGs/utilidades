@@ -1,0 +1,431 @@
+<div class="page">
+  <!-- Encabezado -->
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-6_md-12 head">
+      <span class="eyebrow">Productividad</span>
+      <h1>Registro Jira</h1>
+      <p>Visualiza las horas registradas por cada desarrollador, su rango de actividad y la tarea detrás de cada registro.</p>
+    </div>
+    <div class="col-6_md-12 head-actions">
+      @if (connected()) {
+        <span class="conn conn--ok"><span class="conn__dot" aria-hidden="true"></span>Conectado · {{ siteShort }}</span>
+      } @else {
+        <span class="conn conn--off"><span class="conn__dot" aria-hidden="true"></span>Sin token</span>
+      }
+      <button type="button" class="btn btn--tonal" (click)="openToken()">
+        <mat-icon>key</mat-icon>Token de autenticación
+      </button>
+      <button type="button" class="btn btn--filled" (click)="capture()" [disabled]="!connected() || !rows().length">
+        <mat-icon>photo_camera</mat-icon>Captura PNG
+      </button>
+    </div>
+  </header>
+
+  <!-- Filtros -->
+  <section class="filters" aria-label="Filtros">
+    <div class="grid-bottom">
+      <!-- Desarrollador -->
+      <div class="col-4_md-12 field">
+        <span id="dev-lbl" class="field__label">Desarrollador</span>
+        <button
+          type="button"
+          class="fld"
+          [class.fld--open]="devOpen()"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="devOpen()"
+          aria-labelledby="dev-lbl dev-sum"
+          [disabled]="!devs().length"
+          (click)="toggleDev()"
+        >
+          @if (avatars().length) {
+            <span class="avatars" aria-hidden="true">
+              @for (a of avatars(); track a.id) {
+                <span class="av" [style.background]="a.color">{{ initials(a.name) }}</span>
+              }
+            </span>
+          }
+          <span id="dev-sum" class="fld__text">{{ devSummary() }}</span>
+          <mat-icon class="chev" [class.chev--up]="devOpen()" aria-hidden="true">expand_more</mat-icon>
+        </button>
+
+        @if (devOpen()) {
+          <div class="scrim" (click)="closeDev()"></div>
+          <div class="pop pop--dev" role="dialog" aria-label="Elegir desarrolladores">
+            <div class="search">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <input type="search" aria-label="Buscar desarrollador" placeholder="Buscar por nombre o correo" [value]="q()" (input)="onQ($event)" />
+            </div>
+            <label class="opt">
+              <input type="checkbox" [checked]="allSel()" (change)="toggleAll()" />
+              <span class="opt__all">Seleccionar todos</span>
+              <span class="small muted">{{ selDevs().length }} de {{ devs().length }}</span>
+            </label>
+            <div class="divider" aria-hidden="true"></div>
+            <div class="opts" role="listbox" aria-multiselectable="true" aria-label="Desarrolladores">
+              @for (o of devOpts(); track o.dev.id) {
+                <label class="opt opt--dev" [class.opt--on]="o.on">
+                  <input type="checkbox" [checked]="o.on" (change)="toggleOne(o.dev.id)" />
+                  <span class="av av--lg" [style.background]="o.dev.color" aria-hidden="true">{{ initials(o.dev.name) }}</span>
+                  <span class="opt__text">
+                    <span class="opt__name">{{ o.dev.name }}</span>
+                    <span class="small muted">{{ o.dev.sub }}</span>
+                  </span>
+                  <span class="opt__hours">{{ o.hours }}</span>
+                </label>
+              } @empty {
+                <span class="opt-empty">Ningún desarrollador coincide con «{{ q() }}».</span>
+              }
+            </div>
+            <div class="pop__foot">
+              <button type="button" class="btn btn--text btn--sm" (click)="clearSel()">Limpiar</button>
+              <button type="button" class="btn btn--filled btn--sm" (click)="closeDev()">Listo</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Proyecto -->
+      <div class="col-3_md-5_sm-12 field">
+        <label for="proj" class="field__label">Proyecto</label>
+        <input
+          id="proj"
+          type="text"
+          class="fld fld--input"
+          placeholder="Nombre o clave del proyecto"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="project()"
+          (input)="onProjectInput($event)"
+          (change)="commitProject()"
+          (keydown.enter)="commitProject()"
+        />
+      </div>
+
+      <!-- Rango de fechas -->
+      <div class="col-5_md-7_sm-12 field">
+        <span id="range-lbl" class="field__label">Rango de fechas</span>
+        <div class="range">
+          <button
+            type="button"
+            class="fld"
+            [class.fld--open]="rangeOpen()"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="rangeOpen()"
+            aria-labelledby="range-lbl range-txt"
+            (click)="toggleRange()"
+          >
+            <mat-icon class="cal-ic" aria-hidden="true">calendar_today</mat-icon>
+            <span id="range-txt" class="fld__text">{{ rangeText() }}</span>
+            <span class="days-chip">{{ days().length }} días</span>
+          </button>
+          <button type="button" class="nav-btn" (click)="shiftRange(-1)" aria-label="Periodo anterior" matTooltip="Periodo anterior">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <button type="button" class="nav-btn" (click)="shiftRange(1)" aria-label="Periodo siguiente" matTooltip="Periodo siguiente">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+
+        @if (rangeOpen()) {
+          <div class="scrim" (click)="closeRange()"></div>
+          <div class="pop pop--range" role="dialog" aria-label="Elegir rango de fechas">
+            <div class="presets">
+              <span class="presets__title">Accesos rápidos</span>
+              @for (p of presets(); track p.label) {
+                <button type="button" class="preset" [class.preset--on]="p.on" (click)="setRange(p.start, p.end)">{{ p.label }}</button>
+              }
+            </div>
+            <div class="month">
+              <div class="month__head">
+                <button type="button" class="round-btn" (click)="shiftMonth(-1)" aria-label="Mes anterior"><mat-icon>chevron_left</mat-icon></button>
+                <span class="month__title">{{ monthTitle() }}</span>
+                <button type="button" class="round-btn" (click)="shiftMonth(1)" aria-label="Mes siguiente"><mat-icon>chevron_right</mat-icon></button>
+              </div>
+              <div class="month__grid">
+                @for (w of weekHead; track $index) {
+                  <span class="month__wd">{{ w }}</span>
+                }
+                @for (c of monthCells(); track $index) {
+                  <div class="mcell" [class.mcell--band]="c.band" [class.mcell--l]="c.bandL" [class.mcell--r]="c.bandR">
+                    @if (c.n) {
+                      <button
+                        type="button"
+                        class="day"
+                        [class.day--on]="c.on"
+                        [class.day--in]="c.inRange"
+                        [class.day--today]="c.today && !c.on"
+                        [attr.aria-label]="c.aria"
+                        [attr.aria-pressed]="c.on"
+                        (click)="pickDay(c.iso)"
+                      >
+                        {{ c.n }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <p class="month__hint">
+                {{ pickStart() ? 'Ahora elige la fecha final (máximo un mes).' : 'Elige la fecha de inicio y luego la final.' }}
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Indicadores -->
+  <div class="grid kpis">
+    @for (k of kpis(); track k.label) {
+      <div class="col-3_md-6_xs-12">
+        <div class="kpi">
+          <span class="kpi__label">{{ k.label }}</span>
+          <span class="kpi__value">{{ k.value }}</span>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Calendario -->
+  <section id="calendario" class="cal">
+    <div class="cal__head">
+      <div class="cal__title">
+        <h2>Calendario de actividades</h2>
+        <span class="small muted">Pasa el cursor o enfoca un bloque para ver la tarea del registro.</span>
+      </div>
+      <div class="cal__tools">
+        <div class="legend" aria-hidden="true">
+          <span><span class="lg-range"></span>Rango de actividad</span>
+          <span><span class="lg-logs"><span></span><span></span></span>Registro (alto = horas)</span>
+        </div>
+        @if (updatedAt() && !loading()) {
+          <span class="small muted" role="status">Actualizado a las {{ updatedAt() }}</span>
+        }
+        <button type="button" class="btn btn--tonal btn--sm" (click)="reload()" [disabled]="!connected() || loading()">
+          <mat-icon [class.spin]="loading()">refresh</mat-icon>{{ loading() ? 'Recargando…' : 'Recargar' }}
+        </button>
+      </div>
+    </div>
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Consultando Jira"></mat-progress-bar>
+    }
+
+    @if (!connected()) {
+      <div class="empty">
+        <span class="empty__icon empty__icon--primary" aria-hidden="true"><mat-icon>key</mat-icon></span>
+        <span class="empty__title">Conecta tu cuenta de Jira</span>
+        <span class="empty__text">Agrega un token de API para leer los registros de trabajo de tu equipo.</span>
+        <button type="button" class="btn btn--filled" (click)="openToken()">Agregar token</button>
+      </div>
+    } @else if (error()) {
+      <div class="empty" role="alert">
+        <span class="empty__icon empty__icon--error" aria-hidden="true"><mat-icon>error_outline</mat-icon></span>
+        <span class="empty__title">No se pudo consultar Jira</span>
+        <span class="empty__text">{{ error() }}</span>
+        <div class="empty__actions">
+          <button type="button" class="btn btn--text" (click)="openToken()">Cambiar token</button>
+          <button type="button" class="btn btn--filled" (click)="reload()">Reintentar</button>
+        </div>
+      </div>
+    } @else if (rows().length) {
+      <div class="cal__scroll" (scroll)="hideHover()">
+        <div class="cal__inner" [style.min-width]="calMinW()">
+          <div class="cal__row cal__row--head" [style.grid-template-columns]="cols()">
+            <div class="dev-head">Desarrollador</div>
+            @for (d of dayHeads(); track d.iso) {
+              <div class="day-head" [class.day-head--we]="d.weekend" [class.day-head--today]="d.today">
+                <span class="day-head__wd">{{ d.wd }}</span>
+                <span class="day-head__n">{{ d.n }}</span>
+              </div>
+            }
+          </div>
+
+          @for (r of rows(); track r.dev.id) {
+            <div class="cal__row cal__row--dev" [style.grid-template-columns]="cols()">
+              <div class="dev">
+                <span class="av av--xl" [style.background]="r.dev.color" aria-hidden="true">{{ r.ini }}</span>
+                <div class="dev__text">
+                  <span class="dev__name">{{ r.dev.name }}</span>
+                  <span class="small muted">{{ r.totalText }}</span>
+                  <span class="dev__range" [style.color]="r.dark">{{ r.rangeLabel }}</span>
+                </div>
+              </div>
+              @for (c of r.cells; track c.iso) {
+                <div class="bgcell" [style.grid-column]="c.col" [style.background]="c.bg"></div>
+              }
+              @if (r.span; as s) {
+                <div
+                  class="span"
+                  [style.grid-column]="s.start + ' / ' + s.end"
+                  [style.background]="r.tint"
+                  [style.border-color]="r.dev.color"
+                  [style.color]="r.dark"
+                  [title]="r.dev.name + ': ' + s.text"
+                >
+                  <span class="span__dot" [style.background]="r.dev.color" aria-hidden="true"></span>{{ s.text }}
+                </div>
+              }
+              @for (c of r.cells; track c.iso) {
+                <div class="logs" [style.grid-column]="c.col">
+                  @for (l of c.logs; track l.id) {
+                    <button
+                      type="button"
+                      class="log"
+                      [style.height.px]="l.px"
+                      [style.background]="l.bg"
+                      [attr.aria-label]="l.aria"
+                      (mouseenter)="showHover($event, r, l)"
+                      (mouseleave)="hideHover()"
+                      (focus)="showHover($event, r, l)"
+                      (blur)="hideHover()"
+                    >
+                      {{ l.label }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <div class="cal__row cal__row--total" [style.grid-template-columns]="cols()">
+            <div class="total-label">Total por día</div>
+            @for (t of dayTotals(); track $index) {
+              <div class="total" [class.total--empty]="t.empty">{{ t.text }}</div>
+            }
+          </div>
+        </div>
+      </div>
+    } @else if (devs().length) {
+      <div class="empty">
+        <span class="empty__icon" aria-hidden="true"><mat-icon>person_add</mat-icon></span>
+        <span class="empty__title">Elige al menos un desarrollador</span>
+        <span class="empty__text">Usa el selector de arriba para ver sus registros.</span>
+      </div>
+    } @else if (!loading()) {
+      <div class="empty">
+        <span class="empty__icon" aria-hidden="true"><mat-icon>event_busy</mat-icon></span>
+        <span class="empty__title">Sin registros en este rango</span>
+        <span class="empty__text">Jira no devolvió horas registradas para {{ rangeText() }}{{ project().trim() ? ' en ' + project().trim() : '' }}.</span>
+      </div>
+    } @else {
+      <div class="empty">
+        <span class="empty__text">Consultando Jira…</span>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Tooltip de la tarea -->
+@if (hover(); as hv) {
+  <div class="tip" role="tooltip" [style.left.px]="hv.left" [style.top.px]="hv.top" [class.tip--above]="hv.above">
+    <div class="tip__bar" [style.background]="hv.color"></div>
+    <div class="tip__body">
+      <div class="tip__top">
+        <span class="tip__key" [style.color]="hv.dark">{{ hv.key }}</span>
+        <span class="tip__status" [style.background]="hv.stBg" [style.color]="hv.stFg">{{ hv.status }}</span>
+      </div>
+      <span class="tip__summary">{{ hv.summary }}</span>
+      <div class="tip__grid">
+        <span class="muted">Desarrollador</span><span>{{ hv.dev }}</span>
+        <span class="muted">Fecha</span><span>{{ hv.date }}</span>
+        <span class="muted">Tiempo</span><span>{{ hv.hours }}</span>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Diálogo del token -->
+@if (tokenOpen()) {
+  <div class="modal" (click)="closeToken()">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="tk-title" (click)="$event.stopPropagation()">
+      <div class="dialog__head">
+        <span class="dialog__icon" aria-hidden="true"><mat-icon>key</mat-icon></span>
+        <h2 id="tk-title">Conectar con Jira</h2>
+        <p>
+          Usa un token de API de Atlassian para <span class="mono">{{ siteShort }}</span>. Se guarda solo en esta pestaña
+          (sessionStorage) y se elimina al cerrarla.
+        </p>
+      </div>
+
+      <div class="dialog__fields">
+        <div class="of">
+          <label for="tk-email">Correo de la cuenta</label>
+          <input
+            id="tk-email"
+            type="email"
+            placeholder="tu.nombre@empresa.com"
+            autocomplete="username"
+            spellcheck="false"
+            [value]="draftEmail()"
+            (input)="onDraftEmail($event)"
+          />
+        </div>
+        <div class="of" [class.of--error]="tokenErr()">
+          <label for="tk-token">Token de API</label>
+          <input
+            id="tk-token"
+            class="mono"
+            placeholder="ATATT3xFfGF0…"
+            autocomplete="off"
+            spellcheck="false"
+            [type]="showToken() ? 'text' : 'password'"
+            [value]="draftToken()"
+            (input)="onDraftToken($event)"
+            (keydown.enter)="saveToken()"
+          />
+          <button
+            type="button"
+            class="eye"
+            (click)="showToken.set(!showToken())"
+            [attr.aria-label]="showToken() ? 'Ocultar token' : 'Mostrar token'"
+            [attr.aria-pressed]="showToken()"
+          >
+            <mat-icon>{{ showToken() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </div>
+        <span class="help" [class.help--error]="tokenErr()">
+          {{
+            tokenErr()
+              ? 'Ingresa el token para continuar.'
+              : connected()
+                ? 'Ya hay un token activo; escribe uno nuevo para reemplazarlo.'
+                : 'Con token de API, Jira Cloud pide también el correo. Si lo dejas vacío, el token se envía como Bearer.'
+          }}
+          <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Crear un token en Atlassian</a>
+        </span>
+      </div>
+
+      <div class="dialog__actions">
+        @if (connected()) {
+          <button type="button" class="btn btn--text btn--danger" (click)="disconnect()">Desconectar</button>
+        }
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--text" (click)="closeToken()">Cancelar</button>
+        <button type="button" class="btn btn--filled" (click)="saveToken()">Aceptar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Vista previa de la captura -->
+@if (shotOpen()) {
+  <div class="modal" (click)="closeShot()">
+    <div class="dialog dialog--wide" role="dialog" aria-modal="true" aria-labelledby="shot-title" (click)="$event.stopPropagation()">
+      <div class="shot-head">
+        <div>
+          <h2 id="shot-title">Captura del calendario</h2>
+          <span class="small muted">PNG a doble resolución · {{ shotName() }}</span>
+        </div>
+        <button type="button" class="round-btn" (click)="closeShot()" aria-label="Cerrar"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="shot">
+        <img [src]="shotUrl()" alt="Vista previa de la captura del calendario" />
+      </div>
+      <div class="dialog__actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--text" (click)="closeShot()">Cerrar</button>
+        <a class="btn btn--filled" [href]="shotUrl()" [attr.download]="shotName()"><mat-icon>download</mat-icon>Descargar PNG</a>
+      </div>
+    </div>
+  </div>
+}

@@ -1,5 +1,6 @@
 // Breakpoint "sm" de gridlex (48em): el menú lateral pasa a barra superior.
 $sm: 48em;
+$xs: 36em;
 
 .shell {
   min-height: 100vh;
@@ -55,6 +56,11 @@ $sm: 48em;
       height: 40px;
       margin: 0 8px 0 0;
     }
+
+    // En teléfonos estrechos se oculta el logo para que quepan las 6 opciones
+    @media (max-width: $xs) {
+      display: none;
+    }
   }
 
   &__item {
@@ -65,7 +71,7 @@ $sm: 48em;
     @media (max-width: $sm) {
       flex: 1 1 0;
       width: auto;
-      min-width: 56px;
+      min-width: 52px;
       max-width: 72px;
     }
 

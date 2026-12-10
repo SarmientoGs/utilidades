@@ -27,5 +27,10 @@ export const routes: Routes = [
     title: 'Depurador JWT · Utilidades',
     loadComponent: () => import('./pages/jwt/jwt').then((m) => m.Jwt),
   },
+  {
+    path: 'jira',
+    title: 'Registro Jira · Utilidades',
+    loadComponent: () => import('./pages/jira/jira').then((m) => m.Jira),
+  },
   { path: '**', redirectTo: 'texto' },
 ];
