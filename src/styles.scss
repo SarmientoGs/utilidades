@@ -1,1 +1,72 @@
-/* You can add global styles to this file, and also import other style files */
+// Tema de Angular Material (M3) ajustado a la paleta del diseño "Proyecto utilidades".
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  // Colores exactos del diseño
+  @include mat.theme-overrides(
+    (
+      primary: #4355b9,
+      on-primary: #ffffff,
+      primary-container: #dee0ff,
+      on-primary-container: #00105c,
+      secondary-container: #dee0ff,
+      on-secondary-container: #00105c,
+      surface: #fbf8ff,
+      on-surface: #1b1b21,
+      on-surface-variant: #46464f,
+      surface-container-low: #f5f2fa,
+      surface-container: #efedf4,
+      surface-container-highest: #e4e1ec,
+      outline: #767680,
+      outline-variant: #c6c5d0,
+      error: #ba1a1a,
+      error-container: #ffdad6,
+      on-error-container: #410002,
+      inverse-surface: #303036,
+      inverse-on-surface: #f2eff7,
+      inverse-primary: #bac3ff,
+    )
+  );
+
+  // Variables propias de la app
+  --app-outline-soft: #e4e1ec;
+  --app-hover: #e7e6f2;
+  --app-mono: 'Roboto Mono', monospace;
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  font-family: Roboto, system-ui, sans-serif;
+  margin: 0;
+  height: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}

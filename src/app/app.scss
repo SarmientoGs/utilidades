@@ -1,0 +1,117 @@
+// Breakpoint "sm" de gridlex (48em): el menú lateral pasa a barra superior.
+$sm: 48em;
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+
+  @media (max-width: $sm) {
+    flex-direction: column;
+  }
+}
+
+.rail {
+  flex: 0 0 88px;
+  background: var(--mat-sys-surface-container-low);
+  border-right: 1px solid var(--app-outline-soft);
+  padding: 20px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  @media (max-width: $sm) {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex: none;
+    flex-direction: row;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--app-outline-soft);
+    overflow-x: auto;
+  }
+
+  &__logo {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 500;
+    font-size: 15px;
+
+    @media (max-width: $sm) {
+      width: 40px;
+      height: 40px;
+      margin: 0 8px 0 0;
+    }
+  }
+
+  &__item {
+    flex: none;
+    width: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+
+    &:hover .rail__ind {
+      background: var(--app-hover);
+    }
+
+    &--active {
+      color: var(--mat-sys-on-surface);
+      font-weight: 700;
+
+      .rail__ind,
+      &:hover .rail__ind {
+        background: var(--mat-sys-primary-container);
+        color: var(--mat-sys-on-primary-container);
+      }
+    }
+  }
+
+  &__ind {
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+
+    mat-icon {
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+  }
+}
+
+.content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 32px 40px 48px;
+
+  @media (max-width: $sm) {
+    padding: 20px 16px 32px;
+  }
+
+  &__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+}

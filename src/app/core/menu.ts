@@ -1,0 +1,11 @@
+export interface MenuItem {
+  /** Texto visible debajo del icono */
+  label: string;
+  /** Nombre del icono de Material Icons */
+  icon: string;
+  /** Ruta de la pantalla */
+  path: string;
+}
+
+/** Elementos del menú lateral. Agrega aquí las nuevas pantallas. */
+export const MENU_ITEMS: MenuItem[] = [{ label: 'Texto', icon: 'title', path: '/texto' }];

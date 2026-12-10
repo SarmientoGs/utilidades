@@ -1,0 +1,169 @@
+<div class="page">
+  <!-- Encabezado + modo -->
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-8_md-12 head">
+      <span class="eyebrow">Herramientas Base64</span>
+      <h1>Texto ↔ Base64</h1>
+      <p>Codifica o decodifica texto UTF-8 al instante. El resultado se actualiza mientras escribes.</p>
+    </div>
+    <div class="col-4_md-12 mode">
+      <mat-button-toggle-group
+        aria-label="Modo de conversión"
+        [value]="mode()"
+        (change)="setMode($event.value)"
+      >
+        <mat-button-toggle value="encode">Codificar</mat-button-toggle>
+        <mat-button-toggle value="decode">Decodificar</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </header>
+
+  <!-- Opciones -->
+  <div class="grid-middle options">
+    <div class="col-4_md-6_xs-12">
+      <mat-slide-toggle
+        [checked]="urlSafe()"
+        (change)="urlSafe.set($event.checked)"
+      >
+        <span class="opt">
+          <span class="opt__title">URL-safe</span>
+          <span class="opt__hint">Usa - y _ en lugar de + y /</span>
+        </span>
+      </mat-slide-toggle>
+    </div>
+    <div class="col-4_md-6_xs-12">
+      <mat-slide-toggle
+        [checked]="mime()"
+        (change)="mime.set($event.checked)"
+      >
+        <span class="opt">
+          <span class="opt__title">Saltos de línea MIME</span>
+          <span class="opt__hint">Corta el Base64 cada 76 caracteres</span>
+        </span>
+      </mat-slide-toggle>
+    </div>
+    <div class="col-4_md-12 options__chip">
+      <span class="chip">Codificación: UTF-8</span>
+    </div>
+  </div>
+
+  <!-- Paneles -->
+  <div class="grid-middle panels">
+    <div class="col_md-12">
+      <section class="panel panel--in">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="step" aria-hidden="true">1</span>
+            <label for="in-ta">{{ inLabel() }}</label>
+          </div>
+          <div class="panel__actions">
+            <button
+              mat-icon-button
+              type="button"
+              (click)="paste()"
+              aria-label="Pegar desde el portapapeles"
+              matTooltip="Pegar"
+            >
+              <mat-icon>content_paste</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="clear()"
+              [disabled]="!input()"
+              aria-label="Limpiar entrada"
+              matTooltip="Limpiar"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+        <textarea
+          id="in-ta"
+          class="ta ta--in"
+          [class.mono]="!isEncode()"
+          [value]="input()"
+          (input)="onInput($event)"
+          spellcheck="false"
+          [placeholder]="inPlaceholder()"
+        ></textarea>
+        <div class="panel__foot">
+          <span>{{ inChars() }} caracteres</span><span>{{ inBytes() }} bytes</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-auto_md-12 swap">
+      <button
+        mat-icon-button
+        type="button"
+        class="swap__btn"
+        (click)="swap()"
+        [disabled]="!hasOutput()"
+        aria-label="Intercambiar: usar el resultado como nueva entrada"
+        matTooltip="Intercambiar"
+      >
+        <mat-icon>swap_horiz</mat-icon>
+      </button>
+    </div>
+
+    <div class="col_md-12">
+      <section class="panel panel--out" [class.panel--error]="error()">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="step step--primary" aria-hidden="true">2</span>
+            <label for="out-ta">{{ outLabel() }}</label>
+          </div>
+          @if (hasOutput()) {
+            <span class="badge" role="status"><mat-icon>check</mat-icon>Listo</span>
+          }
+          @if (error()) {
+            <span class="badge badge--error" role="status">Error</span>
+          }
+        </div>
+
+        @if (error(); as kind) {
+          <div id="out-ta" class="err" role="alert">
+            <span class="err__icon"><mat-icon>error_outline</mat-icon></span>
+            @if (kind === 'binary') {
+              <strong>Esto parece un archivo, no texto</strong>
+              <span>
+                El Base64 es correcto, pero los bytes no forman texto UTF-8. Conviértelo como archivo
+                para descargarlo.
+              </span>
+            } @else {
+              <strong>Base64 no válido</strong>
+              <span>
+                Revisa que solo tenga letras A–Z y a–z, números, + y / (o - y _) y el relleno = al
+                final.
+              </span>
+            }
+          </div>
+        } @else {
+          <textarea
+            id="out-ta"
+            class="ta ta--out"
+            [class.mono]="isEncode()"
+            [value]="output()"
+            readonly
+            spellcheck="false"
+            placeholder="El resultado aparecerá aquí"
+          ></textarea>
+        }
+
+        <div class="panel__foot panel__foot--out">
+          <span>{{ outChars() }} caracteres · {{ ratioText() }}</span>
+          <button mat-flat-button type="button" (click)="copy()" [disabled]="!hasOutput()">
+            <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            {{ copied() ? '¡Copiado!' : 'Copiar resultado' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="note">
+    <mat-icon aria-hidden="true">verified_user</mat-icon>
+    <span>Todo se procesa en tu navegador: el texto nunca sale de tu equipo.</span>
+  </div>
+</div>
