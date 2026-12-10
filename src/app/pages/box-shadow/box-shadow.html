@@ -1,0 +1,218 @@
+<div class="page">
+  <!-- Encabezado -->
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-9_md-12 head">
+      <span class="eyebrow">Herramientas CSS</span>
+      <h1>Generador de box-shadow</h1>
+      <p>Ajusta la sombra con precisión, mírala en vivo y copia el código en CSS, Tailwind o SCSS.</p>
+    </div>
+    <div class="col-3_md-12 reset">
+      <button mat-button type="button" (click)="reset()">
+        <mat-icon>restart_alt</mat-icon>Restablecer
+      </button>
+    </div>
+  </header>
+
+  <!-- Ajustes rápidos -->
+  <div class="presets">
+    <span id="presets-lbl" class="presets__label">Ajustes rápidos</span>
+    <div class="presets__list" role="group" aria-labelledby="presets-lbl">
+      @for (p of presets; track p.id) {
+        <button
+          type="button"
+          class="chip"
+          [class.chip--on]="preset() === p.id"
+          [attr.aria-pressed]="preset() === p.id"
+          (click)="applyPreset(p.id)"
+        >
+          @if (preset() === p.id) {
+            <mat-icon aria-hidden="true">check</mat-icon>
+          }
+          {{ p.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Vista previa + controles -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Vista previa</h2>
+      <div class="seg" role="group" aria-label="Fondo de la vista previa">
+        @for (b of stageBgs; track b.id) {
+          <button
+            type="button"
+            class="seg__btn"
+            [class.seg__btn--on]="bg() === b.id"
+            [attr.aria-pressed]="bg() === b.id"
+            (click)="bg.set(b.id)"
+          >
+            <span class="seg__swatch" aria-hidden="true" [style.background]="b.color"></span>{{ b.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="stage" [style.background]="stage().color" [class.stage--dark]="isDark()">
+      <div
+        class="stage__box"
+        role="img"
+        aria-label="Caja de ejemplo con la sombra aplicada"
+        [style.width.px]="size()"
+        [style.height.px]="size()"
+        [style.border-radius.px]="radius()"
+        [style.background]="boxColor()"
+        [style.box-shadow]="shadowInline()"
+      ></div>
+      <span class="stage__info">{{ size() }} × {{ size() }} px · radio {{ radius() }} px</span>
+    </div>
+
+    <!-- Caja -->
+    <div class="card__block grid-middle">
+      <div class="col-4_sm-12 ctrl">
+        <div class="ctrl__row">
+          <label for="box-size">Tamaño</label><span class="mono muted">{{ size() }} px</span>
+        </div>
+        <mat-slider min="80" max="280" step="1">
+          <input id="box-size" matSliderThumb [value]="size()" (input)="onSize($event)" />
+        </mat-slider>
+      </div>
+      <div class="col-4_sm-12 ctrl">
+        <div class="ctrl__row">
+          <label for="box-radius">Radio de borde</label><span class="mono muted">{{ radius() }} px</span>
+        </div>
+        <mat-slider min="0" max="140" step="1">
+          <input id="box-radius" matSliderThumb [value]="radius()" (input)="onRadius($event)" />
+        </mat-slider>
+      </div>
+      <div class="col-4_sm-12">
+        <div class="color">
+          <input
+            id="box-color"
+            class="color__picker"
+            type="color"
+            [value]="boxColor()"
+            (input)="onBoxColor($event)"
+            aria-label="Selector de color de la caja"
+          />
+          <div class="color__text">
+            <label for="box-color-hex">Color de la caja</label>
+            <input
+              id="box-color-hex"
+              class="color__hex mono"
+              type="text"
+              maxlength="7"
+              spellcheck="false"
+              [value]="boxColor().toUpperCase()"
+              (input)="onBoxColor($event)"
+              (blur)="onHexBlur($event, boxColor())"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sombra -->
+    <div class="card__block">
+      <h3>Propiedades de la sombra</h3>
+      <div class="grid-bottom">
+        @for (def of sliders; track def.key) {
+          <div class="col-6_sm-12 ctrl">
+            <div class="ctrl__row">
+              <label [for]="'sl-' + def.key">{{ def.label }}</label>
+              <span class="nf">
+                <input
+                  type="number"
+                  [attr.aria-label]="def.label + ' (' + def.unit + ')'"
+                  [min]="def.min"
+                  [max]="def.max"
+                  [value]="sliderValue(def)"
+                  (change)="onSlider(def, $event)"
+                  (blur)="onNumberBlur(def, $event)"
+                />
+                <span class="nf__unit">{{ def.unit }}</span>
+              </span>
+            </div>
+            <mat-slider [min]="def.min" [max]="def.max" step="1">
+              <input
+                [id]="'sl-' + def.key"
+                matSliderThumb
+                [value]="sliderValue(def)"
+                (input)="onSlider(def, $event)"
+              />
+            </mat-slider>
+          </div>
+        }
+
+        <div class="col-6_sm-12 ctrl">
+          <div class="color">
+            <input
+              id="sh-color"
+              class="color__picker"
+              type="color"
+              [value]="shadow().color"
+              (input)="onShadowColor($event)"
+              aria-label="Selector de color de la sombra"
+            />
+            <div class="color__text">
+              <label for="sh-color-hex">Color de la sombra</label>
+              <input
+                id="sh-color-hex"
+                class="color__hex mono"
+                type="text"
+                maxlength="7"
+                spellcheck="false"
+                [value]="shadow().color.toUpperCase()"
+                (input)="onShadowColor($event)"
+                (blur)="onHexBlur($event, shadow().color)"
+              />
+              <span class="mono muted small">{{ shadowRgba() }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 ctrl">
+          <div class="inset">
+            <span id="lbl-inset" class="inset__text">
+              <span class="inset__title">Sombra interior</span>
+              <span class="small muted">Añade la palabra clave inset</span>
+            </span>
+            <mat-slide-toggle
+              aria-labelledby="lbl-inset"
+              [checked]="shadow().inset"
+              (change)="onInset($event.checked)"
+            ></mat-slide-toggle>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Código -->
+  <section class="code">
+    <div class="code__head">
+      <div class="code__tabs" role="tablist" aria-label="Formato del código">
+        @for (t of tabs; track t.id) {
+          <button
+            type="button"
+            role="tab"
+            class="code__tab"
+            [class.code__tab--on]="tab() === t.id"
+            [attr.aria-selected]="tab() === t.id"
+            [attr.tabindex]="tab() === t.id ? 0 : -1"
+            (click)="tab.set(t.id)"
+            (keydown.arrowright)="tab.set(tabs[($index + 1) % tabs.length].id)"
+            (keydown.arrowleft)="tab.set(tabs[($index + tabs.length - 1) % tabs.length].id)"
+          >
+            {{ t.label }}
+          </button>
+        }
+      </div>
+      <button type="button" class="code__copy" (click)="copy()">
+        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+        {{ copied() ? '¡Copiado!' : 'Copiar código' }}
+      </button>
+    </div>
+    <pre role="tabpanel" aria-label="Código generado">{{ code() }}</pre>
+  </section>
+</div>

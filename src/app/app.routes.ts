@@ -12,5 +12,10 @@ export const routes: Routes = [
     title: 'Archivo ↔ Base64 · Utilidades',
     loadComponent: () => import('./pages/archivo-base64/archivo-base64').then((m) => m.ArchivoBase64),
   },
+  {
+    path: 'sombras',
+    title: 'Generador de box-shadow · Utilidades',
+    loadComponent: () => import('./pages/box-shadow/box-shadow').then((m) => m.BoxShadow),
+  },
   { path: '**', redirectTo: 'texto' },
 ];

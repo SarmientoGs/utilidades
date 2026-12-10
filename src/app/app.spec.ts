@@ -25,5 +25,7 @@ describe('App', () => {
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a.rail__item');
     expect(links[1]?.textContent).toContain('Archivo');
     expect(links[1]?.getAttribute('href')).toBe('/archivo');
+    expect(links[2]?.textContent).toContain('Sombras');
+    expect(links[2]?.getAttribute('href')).toBe('/sombras');
   });
 });

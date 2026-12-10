@@ -11,4 +11,5 @@ export interface MenuItem {
 export const MENU_ITEMS: MenuItem[] = [
   { label: 'Texto', icon: 'title', path: '/texto' },
   { label: 'Archivo', icon: 'description', path: '/archivo' },
+  { label: 'Sombras', icon: 'filter_none', path: '/sombras' },
 ];
