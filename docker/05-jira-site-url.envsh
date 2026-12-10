@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lo carga el entrypoint de nginx antes de procesar las plantillas.
+# Si no se pasa JIRA_SITE_URL al contenedor, usa la URL con la que se compiló la imagen.
+if [ -z "${JIRA_SITE_URL:-}" ]; then
+  JIRA_SITE_URL="$(cat /etc/nginx/jira-site-url)"
+fi
+# Sin barra final, para que proxy_pass arme bien la ruta
+JIRA_SITE_URL="${JIRA_SITE_URL%/}"
+export JIRA_SITE_URL
+echo "Proxy de Jira: /jira-api/ -> ${JIRA_SITE_URL}/"

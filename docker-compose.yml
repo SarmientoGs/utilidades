@@ -1,0 +1,15 @@
+services:
+  utilidades:
+    build:
+      context: .
+      args:
+        # URL de Jira que se compila en la app (opcional)
+        JIRA_SITE_URL: ${JIRA_SITE_URL:-}
+    image: utilidades:latest
+    container_name: utilidades
+    ports:
+      - '${PORT:-8080}:80'
+    environment:
+      # URL a la que el proxy /jira-api reenvía (vacía = la compilada)
+      JIRA_SITE_URL: ${JIRA_SITE_URL:-}
+    restart: unless-stopped
