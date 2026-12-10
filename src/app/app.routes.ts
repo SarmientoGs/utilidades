@@ -22,5 +22,10 @@ export const routes: Routes = [
     title: 'Bcrypt · Utilidades',
     loadComponent: () => import('./pages/bcrypt/bcrypt').then((m) => m.Bcrypt),
   },
+  {
+    path: 'jwt',
+    title: 'Depurador JWT · Utilidades',
+    loadComponent: () => import('./pages/jwt/jwt').then((m) => m.Jwt),
+  },
   { path: '**', redirectTo: 'texto' },
 ];

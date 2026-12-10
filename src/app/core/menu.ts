@@ -13,4 +13,5 @@ export const MENU_ITEMS: MenuItem[] = [
   { label: 'Archivo', icon: 'description', path: '/archivo' },
   { label: 'Sombras', icon: 'filter_none', path: '/sombras' },
   { label: 'Bcrypt', icon: 'lock', path: '/bcrypt' },
+  { label: 'JWT', icon: 'key', path: '/jwt' },
 ];

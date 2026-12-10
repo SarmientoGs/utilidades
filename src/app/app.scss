@@ -61,8 +61,12 @@ $sm: 48em;
     flex: none;
     width: 72px;
 
+    // En móvil las opciones se reparten el ancho disponible
     @media (max-width: $sm) {
-      width: 64px;
+      flex: 1 1 0;
+      width: auto;
+      min-width: 56px;
+      max-width: 72px;
     }
 
     display: flex;
@@ -93,6 +97,11 @@ $sm: 48em;
   &__ind {
     width: 56px;
     height: 32px;
+
+    @media (max-width: $sm) {
+      width: 48px;
+    }
+
     border-radius: 16px;
     display: flex;
     align-items: center;

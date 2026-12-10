@@ -1,0 +1,233 @@
+<div class="page">
+  <!-- Encabezado -->
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-8_md-12 head">
+      <span class="eyebrow">Seguridad</span>
+      <h1>Depurador JWT</h1>
+      <p>
+        Pega un token para ver su encabezado, su carga útil y sus claims, y verificar la firma con tu clave. Si
+        editas el JSON, el token se regenera.
+      </p>
+    </div>
+    <div class="col-4_md-12 head-actions">
+      <span class="chip">Algoritmo: <span class="mono">{{ alg() }}</span></span>
+      <button mat-button type="button" (click)="loadSample()">Token de ejemplo</button>
+    </div>
+  </header>
+
+  <div class="grid-top">
+    <!-- ================= Columna izquierda ================= -->
+    <div class="col-6_md-12 stack">
+      <section class="panel panel--white">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="step" aria-hidden="true">1</span>
+            <label for="tok" class="panel__label">Token codificado</label>
+          </div>
+          <div class="panel__actions">
+            <button
+              mat-icon-button
+              type="button"
+              (click)="copyToken()"
+              [disabled]="!token()"
+              aria-label="Copiar token"
+              matTooltip="Copiar"
+            >
+              <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="clearToken()"
+              [disabled]="!token()"
+              aria-label="Limpiar token"
+              matTooltip="Limpiar"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Editor con resaltado: el textarea transparente va encima del texto coloreado -->
+        <div class="editor" [class.editor--error]="tokenError()">
+          <div class="editor__grid">
+            <pre class="editor__hl" aria-hidden="true"><span class="c-header">{{ parts().p0 }}</span><span class="c-dot">{{ parts().d1 }}</span><span class="c-payload">{{ parts().p1 }}</span><span class="c-dot">{{ parts().d2 }}</span><span class="c-sig">{{ parts().p2 }}</span> </pre>
+            <textarea
+              id="tok"
+              class="editor__input"
+              spellcheck="false"
+              placeholder="Pega aquí tu JWT (xxxxx.yyyyy.zzzzz)"
+              [value]="token()"
+              (input)="onToken($event)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <div class="legend" aria-hidden="true">
+            <span><span class="sq sq--header"></span>Encabezado</span>
+            <span><span class="sq sq--payload"></span>Carga útil</span>
+            <span><span class="sq sq--sig"></span>Firma</span>
+          </div>
+          <span class="small muted">{{ tokenLength() }} caracteres</span>
+        </div>
+
+        @if (tokenError()) {
+          <div class="alert" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>{{ tokenError() }}
+          </div>
+        }
+      </section>
+
+      <section class="panel panel--white">
+        <div class="panel__title">
+          <span class="step" aria-hidden="true">2</span>
+          <h2 class="panel__label">Clave para verificar la firma</h2>
+        </div>
+
+        @if (isHmac()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="key-field">
+            <mat-label>Clave secreta ({{ alg() }})</mat-label>
+            <input
+              matInput
+              id="secret"
+              class="mono"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Tu clave secreta"
+              [type]="showSecret() ? 'text' : 'password'"
+              [value]="secret()"
+              (input)="onSecret($event)"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="showSecret.set(!showSecret())"
+              [attr.aria-label]="showSecret() ? 'Ocultar clave' : 'Mostrar clave'"
+              [attr.aria-pressed]="showSecret()"
+              [matTooltip]="showSecret() ? 'Ocultar' : 'Mostrar'"
+            >
+              <mat-icon>{{ showSecret() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+          <div class="key-row">
+            <mat-checkbox [checked]="secretB64()" (change)="onSecretB64($event.checked)">
+              La clave está codificada en Base64
+            </mat-checkbox>
+            <button type="button" class="tonal" (click)="resign()" [disabled]="!canResign()">
+              <mat-icon>edit</mat-icon>Firmar con esta clave
+            </button>
+          </div>
+        } @else if (needsPublicKey()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="key-field">
+            <mat-label>Clave pública ({{ alg() }}, PEM)</mat-label>
+            <textarea
+              matInput
+              id="pub"
+              class="mono pem"
+              spellcheck="false"
+              placeholder="-----BEGIN PUBLIC KEY-----&#10;MIIBIjANBgkqh…&#10;-----END PUBLIC KEY-----"
+              [value]="publicKey()"
+              (input)="onPublicKey($event)"
+            ></textarea>
+          </mat-form-field>
+        } @else {
+          <span class="other-alg">{{ otherAlgText() }}</span>
+        }
+        <span class="small muted">La clave se usa solo en tu navegador para calcular la firma; no se guarda.</span>
+      </section>
+    </div>
+
+    <!-- ================= Columna derecha ================= -->
+    <div class="col-6_md-12 stack">
+      <section class="part part--header">
+        <div class="part__head">
+          <label for="hjson" class="part__title">ENCABEZADO <span>· algoritmo y tipo de token</span></label>
+        </div>
+        <div class="part__body">
+          <textarea
+            id="hjson"
+            class="json json--header"
+            [class.json--error]="headerError()"
+            spellcheck="false"
+            [value]="headerText()"
+            (input)="onHeader($event)"
+          ></textarea>
+          @if (headerError()) {
+            <span class="err-text">{{ headerError() }}</span>
+          }
+        </div>
+      </section>
+
+      <section class="part part--payload">
+        <div class="part__head">
+          <label for="pjson" class="part__title">CARGA ÚTIL <span>· datos y claims</span></label>
+          @if (expiry(); as ex) {
+            <span class="exp" [class.exp--valid]="ex.valid">
+              <span class="exp__dot" aria-hidden="true"></span>{{ ex.text }}
+            </span>
+          }
+        </div>
+        <div class="part__body">
+          <textarea
+            id="pjson"
+            class="json json--payload"
+            [class.json--error]="payloadError()"
+            spellcheck="false"
+            [value]="payloadText()"
+            (input)="onPayload($event)"
+          ></textarea>
+          @if (payloadError()) {
+            <span class="err-text">{{ payloadError() }}</span>
+          }
+          @if (claims().length) {
+            <div class="claims">
+              <table>
+                <caption>Claims</caption>
+                <tbody>
+                  @for (c of claims(); track c.key) {
+                    <tr>
+                      <th scope="row"><span class="claim-key">{{ c.key }}</span></th>
+                      <td class="claim-label">{{ c.label }}</td>
+                      <td class="claim-value">
+                        {{ c.value }}
+                        @if (c.sub) {
+                          <span class="claim-sub">{{ c.sub }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="part part--sig">
+        <div class="part__head">
+          <span class="part__title">FIRMA <span>· verificación</span></span>
+        </div>
+        <div class="part__body part__body--sig">
+          <pre class="formula">{{ formula() }}</pre>
+          <div class="sig" role="status" aria-live="polite" [attr.data-tone]="sigView().tone">
+            <span class="sig__icon" aria-hidden="true"><mat-icon>{{ sigView().icon }}</mat-icon></span>
+            <span class="sig__text">
+              <strong>{{ sigView().title }}</strong>
+              <span>{{ sigView().text }}</span>
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="note">
+    <mat-icon aria-hidden="true">verified_user</mat-icon>
+    <span>
+      Los tokens se decodifican y verifican en tu navegador. Recuerda: la carga útil de un JWT no está cifrada,
+      solo firmada.
+    </span>
+  </div>
+</div>
