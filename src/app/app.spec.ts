@@ -16,22 +16,23 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render the menu with the Texto item', async () => {
+  it('should render the menu in the design order', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const link = (fixture.nativeElement as HTMLElement).querySelector('nav a.rail__item');
-    expect(link?.textContent).toContain('Texto');
-    expect(link?.getAttribute('href')).toBe('/texto');
-    const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a.rail__item');
-    expect(links[1]?.textContent).toContain('Archivo');
-    expect(links[1]?.getAttribute('href')).toBe('/archivo');
-    expect(links[2]?.textContent).toContain('Sombras');
-    expect(links[2]?.getAttribute('href')).toBe('/sombras');
-    expect(links[3]?.textContent).toContain('Jira');
-    expect(links[3]?.getAttribute('href')).toBe('/jira');
-    expect(links[4]?.textContent).toContain('Bcrypt');
-    expect(links[4]?.getAttribute('href')).toBe('/bcrypt');
-    expect(links[5]?.textContent).toContain('JWT');
-    expect(links[5]?.getAttribute('href')).toBe('/jwt');
+    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav a.rail__item')];
+    const expected = [
+      ['Inicio', '/inicio'],
+      ['Texto', '/texto'],
+      ['Archivo', '/archivo'],
+      ['Sombras', '/sombras'],
+      ['Jira', '/jira'],
+      ['Bcrypt', '/bcrypt'],
+      ['JWT', '/jwt'],
+    ];
+    expect(links).toHaveLength(expected.length);
+    expected.forEach(([label, href], i) => {
+      expect(links[i].textContent).toContain(label);
+      expect(links[i].getAttribute('href')).toBe(href);
+    });
   });
 });

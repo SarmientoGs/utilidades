@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'texto' },
+  { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+  {
+    path: 'inicio',
+    title: 'Inicio · Utilidades',
+    loadComponent: () => import('./pages/inicio/inicio').then((m) => m.Inicio),
+  },
   {
     path: 'texto',
     title: 'Texto ↔ Base64 · Utilidades',
@@ -32,5 +37,5 @@ export const routes: Routes = [
     title: 'Registro Jira · Utilidades',
     loadComponent: () => import('./pages/jira/jira').then((m) => m.Jira),
   },
-  { path: '**', redirectTo: 'texto' },
+  { path: '**', redirectTo: 'inicio' },
 ];

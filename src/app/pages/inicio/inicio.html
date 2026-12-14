@@ -1,0 +1,119 @@
+<div class="page">
+  <header class="grid-bottom-spaceBetween">
+    <div class="col-9_md-12 head">
+      <span class="eyebrow">Inicio</span>
+      <h1>Tu caja de herramientas</h1>
+      <p>Codifica, diseña, revisa tokens y sigue el trabajo de tu equipo. Elige una herramienta para empezar.</p>
+    </div>
+    <div class="col-3_md-12 count-wrap">
+      <span class="count" role="status">{{ countText() }}</span>
+    </div>
+  </header>
+
+  <div class="grid-middle filters">
+    <div class="col-5_md-12">
+      <div class="search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input type="search" aria-label="Buscar herramienta" placeholder="Buscar herramienta…" [value]="q()" (input)="onQ($event)" />
+      </div>
+    </div>
+    <div class="col-7_md-12">
+      <div class="chips" role="group" aria-label="Filtrar por categoría">
+        @for (c of cats; track c.id) {
+          <button type="button" class="chip" [class.chip--on]="cat() === c.id" [attr.aria-pressed]="cat() === c.id" (click)="cat.set(c.id)">
+            @if (cat() === c.id) {
+              <mat-icon aria-hidden="true">check</mat-icon>
+            }
+            {{ c.label }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (tools().length) {
+    <div class="grid cards">
+      @for (t of tools(); track t.id) {
+        <div class="col-4_md-6_sm-12">
+          <a class="card" [routerLink]="t.path">
+            <div class="art" [style.background]="t.tint" aria-hidden="true">
+              @switch (t.id) {
+                @case ('texto') {
+                  <span class="pill">Hola mundo</span>
+                  <mat-icon class="swap" [style.color]="t.color">swap_horiz</mat-icon>
+                  <span class="pill pill--fill mono" [style.background]="t.color">SG9sYSBtdW5kbw==</span>
+                }
+                @case ('archivo') {
+                  <span class="docs">
+                    <span class="doc doc--l" style="background: #c62828">PDF</span>
+                    <span class="doc" style="background: #1e5bb8">DOCX</span>
+                    <span class="doc doc--r" style="background: #7a4fb5">PNG</span>
+                  </span>
+                  <mat-icon class="swap" [style.color]="t.color">swap_horiz</mat-icon>
+                  <span class="pill mono" [style.color]="t.dark">JVBERi0xLj…</span>
+                }
+                @case ('sombras') {
+                  <span class="box box--soft"></span>
+                  <span class="box box--hard"></span>
+                }
+                @case ('jira') {
+                  <span class="gantt">
+                    <span class="gantt__row"><span class="gantt__dot" style="background: #4355b9"></span><span class="gantt__bar" style="grid-column: 2 / span 6; background: #4355b9"></span></span>
+                    <span class="gantt__row"><span class="gantt__dot" style="background: #00796b"></span><span class="gantt__bar" style="grid-column: 4 / span 5; background: #00796b"></span></span>
+                    <span class="gantt__row">
+                      <span class="gantt__dot" style="background: #c4470a"></span>
+                      <span class="gantt__bar" style="grid-column: 3 / span 3; background: #c4470a"></span>
+                      <span class="gantt__bar" style="grid-column: 7 / span 2; background: #c4470a"></span>
+                    </span>
+                    <span class="gantt__row"><span class="gantt__dot" style="background: #c2185b"></span><span class="gantt__bar" style="grid-column: 2 / span 4; background: #c2185b"></span></span>
+                  </span>
+                }
+                @case ('bcrypt') {
+                  <span class="lock" [style.background]="t.color"><mat-icon>lock</mat-icon></span>
+                  <span class="pill mono hash">
+                    <span style="color: #c2185b">$2a$</span><span style="color: #9a5b00">10$</span><span style="color: #00796b">N9qo8uLOick</span><span style="color: #4355b9">gx2ZM…</span>
+                  </span>
+                }
+                @case ('jwt') {
+                  <span class="pill pill--lg mono">
+                    <span style="color: #c2185b">eyJhbGciOi</span><span class="muted">.</span><span style="color: #7b3fbf">eyJzdWIiOi</span><span class="muted">.</span><span style="color: #00796b">Gpx_n2tUdM</span>
+                  </span>
+                }
+              }
+            </div>
+            <div class="body">
+              <div class="title-row">
+                <span class="icon" [style.background]="t.color" aria-hidden="true"><mat-icon>{{ t.icon }}</mat-icon></span>
+                <span class="titles">
+                  <span class="cat" [style.color]="t.dark">{{ t.catLabel }}</span>
+                  <span class="title">{{ t.title }}</span>
+                </span>
+              </div>
+              <span class="desc">{{ t.description }}</span>
+              <span class="tags">
+                @for (tag of t.tags; track tag) {
+                  <span class="tag">{{ tag }}</span>
+                }
+              </span>
+              <span class="go" [style.color]="t.dark">Abrir herramienta<mat-icon aria-hidden="true">arrow_forward</mat-icon></span>
+            </div>
+          </a>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="none">
+      <span class="none__title">No hay herramientas que coincidan</span>
+      <span class="none__text">Prueba con otra palabra o quita el filtro de categoría.</span>
+      <button type="button" class="link-btn" (click)="reset()">Ver todas</button>
+    </div>
+  }
+
+  <div class="note">
+    <mat-icon aria-hidden="true">verified_user</mat-icon>
+    <span>
+      Todas las herramientas trabajan en tu navegador: tus textos, archivos, claves y tokens no se envían a ningún
+      servidor.
+    </span>
+  </div>
+</div>
